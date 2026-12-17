@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Negocio de ejemplo: "Barbería Navaja" -->
+  <circle cx="64" cy="64" r="62" fill="#14181f"/>
+  <circle cx="64" cy="64" r="54" fill="none" stroke="#c9a45c" stroke-width="2"/>
+  <!-- poste de barbero -->
+  <rect x="52" y="30" width="24" height="68" rx="12" fill="#f4efe6"/>
+  <clipPath id="p"><rect x="52" y="30" width="24" height="68" rx="12"/></clipPath>
+  <g clip-path="url(#p)" stroke-width="7">
+    <path d="M40 40l48 22M40 58l48 22M40 76l48 22" stroke="#b8322a"/>
+    <path d="M40 49l48 22M40 67l48 22" stroke="#2f5d9a"/>
+  </g>
+  <rect x="48" y="24" width="32" height="8" rx="4" fill="#c9a45c"/>
+  <rect x="48" y="96" width="32" height="8" rx="4" fill="#c9a45c"/>
+</svg>
