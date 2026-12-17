@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tarjeta de lealtad digital</title>
+<meta name="description" content="Tarjeta de lealtad digital por QR para cualquier negocio: sellos en el celular, sin app y sin papel." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff5a36'/%3E%3Cpath d='M10 16.5l4 4 8-9' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --tinta: #17132b;
+    --tomate: #ff5a36;
+    --mantequilla: #ffd45c;
+    --menta: #b8f0d4;
+    --lila: #d9c8ff;
+    --hueso: #fffdf8;
+    --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+    --texto: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --margen: clamp(20px, 5vw, 88px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { font-family: var(--texto); color: var(--tinta); background: var(--tinta); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; }
+
+  /* ---------- diapositivas: cada una entra como un sello que se estampa (círculo que crece) */
+  .slide {
+    position: fixed; inset: 0; overflow: hidden auto;
+    padding: clamp(28px, 6vh, 72px) var(--margen) clamp(84px, 12vh, 110px);
+    display: flex; flex-direction: column; justify-content: center;
+    visibility: hidden; clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
+  }
+  .slide.activa { visibility: visible; clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); z-index: 2; }
+  .slide.entra { transition: clip-path .75s cubic-bezier(.7, 0, .2, 1); }
+  .slide.sale { visibility: visible; clip-path: circle(150% at 50% 50%); z-index: 1; }
+  .slide.activa .anima { animation: sube .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.25s + var(--d, 0) * .09s); }
+  @keyframes sube { from { opacity: 0; transform: translateY(26px); } }
+  @media (prefers-reduced-motion: reduce) { .slide.entra { transition: none; } .slide.activa .anima { animation: none; } }
+
+  .tinta { background: var(--tinta); color: var(--hueso); }
+  .tomate { background: var(--tomate); color: var(--tinta); }
+  .mantequilla { background: var(--mantequilla); }
+  .menta { background: var(--menta); }
+  .lila { background: var(--lila); }
+  .hueso { background: var(--hueso); }
+
+  .etiqueta { font: 700 clamp(12px, 1.05vw, 15px)/1 var(--texto); letter-spacing: .16em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 10px; margin-bottom: clamp(14px, 2.4vh, 26px); }
+  .etiqueta::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid currentColor; }
+  h1, h2 { font-family: var(--display); font-weight: 800; letter-spacing: -.035em; line-height: .95; }
+  h1 { font-size: clamp(44px, 7.4vw, 128px); }
+  h2 { font-size: clamp(36px, 5.2vw, 86px); }
+  h3 { font-family: var(--display); font-weight: 700; font-size: clamp(20px, 1.8vw, 30px); letter-spacing: -.02em; line-height: 1.1; }
+  p, li { font-size: clamp(16px, 1.35vw, 21px); line-height: 1.45; }
+  .entrada { font-size: clamp(18px, 1.7vw, 26px); line-height: 1.4; max-width: 34ch; margin-top: clamp(14px, 2.4vh, 26px); }
+  .subraya { background: linear-gradient(transparent 62%, var(--mantequilla) 62%, var(--mantequilla) 92%, transparent 92%); }
+  .tinta .subraya { background: none; color: var(--mantequilla); }
+
+  /* ---------- marcos de equipo hechos con CSS */
+  .cel { border-radius: clamp(22px, 2.6vw, 38px); padding: clamp(6px, .6vw, 9px); background: #111; box-shadow: 0 30px 60px -20px rgba(23, 19, 43, .45), inset 0 0 0 2px #2b2b2b; }
+  .cel img { border-radius: clamp(16px, 2vw, 30px); aspect-ratio: 1170 / 2532; object-fit: cover; object-position: top; width: 100%; }
+  .lap { position: relative; }
+  .lap .pantalla { background: #111; border-radius: 16px 16px 0 0; padding: clamp(8px, 1vw, 14px); box-shadow: inset 0 0 0 2px #2b2b2b; }
+  .lap .pantalla img { border-radius: 4px; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; width: 100%; }
+  .lap .base { height: clamp(10px, 1.2vw, 18px); margin: 0 -6%; background: linear-gradient(#d9d6d1, #9e9a94); border-radius: 0 0 18px 18px; box-shadow: 0 26px 40px -18px rgba(23, 19, 43, .5); position: relative; }
+  .lap .base::after { content: ''; position: absolute; left: 42%; right: 42%; top: 0; height: 40%; background: rgba(0, 0, 0, .14); border-radius: 0 0 8px 8px; }
+
+  /* ---------- 1 · portada */
+  .portada { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(24px, 4vw, 70px); align-items: center; }
+  .portada h1 em { font-style: normal; color: var(--mantequilla); }
+  .portada .entrada { margin-top: clamp(18px, 3vh, 34px); color: rgba(255, 253, 248, .78); }
+  .abanico { position: relative; aspect-ratio: 1 / 1; }
+  .abanico img { position: absolute; width: 74%; border-radius: 22px; box-shadow: 0 30px 60px -22px rgba(0, 0, 0, .7); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .abanico img:nth-child(1) { left: 2%; top: 4%; transform: rotate(-12deg); }
+  .abanico img:nth-child(2) { left: 22%; top: 16%; transform: rotate(7deg); }
+  .abanico img:nth-child(3) { left: 6%; top: 40%; transform: rotate(-4deg); }
+  .abanico img:nth-child(4) { left: 24%; top: 54%; transform: rotate(9deg); }
+  .abanico:hover img:nth-child(1) { transform: rotate(-16deg) translate(-12px, -10px); }
+  .abanico:hover img:nth-child(4) { transform: rotate(13deg) translate(12px, 10px); }
+  .sello-redondo { position: absolute; right: 0; bottom: 4%; width: clamp(110px, 12vw, 170px); aspect-ratio: 1; border-radius: 50%; background: var(--tomate); color: var(--hueso); display: grid; place-items: center; text-align: center; font: 800 clamp(15px, 1.4vw, 21px)/1.05 var(--display); transform: rotate(12deg); box-shadow: 0 0 0 6px var(--tinta), 0 0 0 9px var(--tomate); z-index: 3; }
+  .sello-redondo span { display: block; font-size: .62em; font-family: var(--texto); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }
+
+  /* ---------- 2 · problema */
+  .dos-col { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 90px); align-items: center; }
+  .papel { background: #f3e6cf; border-radius: 18px; padding: clamp(20px, 2.4vw, 34px); transform: rotate(-4deg); box-shadow: 0 30px 50px -20px rgba(23, 19, 43, .5); position: relative; max-width: 520px; justify-self: center; width: 100%; }
+  .papel::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(120, 80, 30, .05) 22px 24px); }
+  .papel h3 { font-family: Georgia, serif; font-style: italic; font-weight: 400; color: #6b4a2b; }
+  .papel .rejilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
+  .papel .rejilla i { aspect-ratio: 1; border: 2px dashed #b89a76; border-radius: 50%; }
+  .papel .rejilla i.p { border-style: solid; background: radial-gradient(circle, #c0392b 0 34%, transparent 36%); opacity: .8; }
+  .papel .rejilla i.borroso { border-style: solid; background: radial-gradient(circle, #6b4a2b 0 30%, transparent 60%); filter: blur(2px); opacity: .5; }
+  .papel .roto { position: absolute; right: -14px; bottom: -14px; width: 64px; height: 64px; background: var(--tomate); clip-path: polygon(30% 0, 100% 0, 100% 100%, 0 100%, 12% 62%, 0 40%); }
+  .tache { position: absolute; inset: -8% -4%; pointer-events: none; }
+  .tache::before, .tache::after { content: ''; position: absolute; left: 50%; top: 50%; width: 112%; height: 12px; background: var(--tinta); border-radius: 8px; transform-origin: center; }
+  .tache::before { transform: translate(-50%, -50%) rotate(28deg); }
+  .tache::after { transform: translate(-50%, -50%) rotate(-28deg); }
+  .lista-x { list-style: none; padding: 0; margin-top: clamp(20px, 3.5vh, 36px); display: grid; gap: clamp(12px, 2vh, 20px); }
+  .lista-x li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; font-weight: 500; }
+  .lista-x li::before { content: '×'; font: 800 26px/1 var(--display); width: 34px; height: 34px; border-radius: 50%; background: var(--tinta); color: var(--tomate); display: grid; place-items: center; }
+
+  /* ---------- 3 · cómo funciona */
+  .pasos { display: grid; grid-template-columns: .8fr .8fr 1.5fr; gap: clamp(18px, 2.6vw, 44px); align-items: end; margin-top: clamp(20px, 4vh, 44px); }
+  .paso { display: grid; gap: 14px; }
+  .paso .num { font: 800 clamp(40px, 4.4vw, 70px)/.8 var(--display); letter-spacing: -.04em; }
+  .paso .cel { max-width: 230px; }
+  .paso p { font-size: clamp(15px, 1.2vw, 19px); }
+
+  /* ---------- 4 · cliente */
+  .fila-cels { display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); gap: clamp(16px, 3vw, 54px); justify-content: center; margin-top: clamp(20px, 4vh, 44px); }
+  .fila-cels figure { display: grid; gap: 14px; }
+  .fila-cels figure:nth-child(2) { transform: translateY(-22px); }
+  figcaption { font-weight: 600; font-size: clamp(14px, 1.15vw, 18px); text-align: center; }
+  figcaption b { display: block; font: 800 clamp(20px, 1.8vw, 28px)/1.1 var(--display); }
+
+  /* ---------- 5 · negocio */
+  .negocio { display: grid; grid-template-columns: 1.45fr 1fr; gap: clamp(24px, 4vw, 70px); align-items: center; }
+  .lista-ok { list-style: none; padding: 0; display: grid; gap: clamp(10px, 1.8vh, 18px); margin-top: clamp(18px, 3vh, 30px); }
+  .lista-ok li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+  .lista-ok li::before { content: ''; width: 26px; height: 26px; margin-top: 1px; border-radius: 50%; background: var(--tomate) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat; }
+  .cambia { position: relative; }
+  .cambia img + img { position: absolute; inset: 0; opacity: 0; animation: alterna 6s ease-in-out infinite; }
+  .cambia .pantalla { position: relative; }
+  .cambia .pantalla img + img { inset: clamp(8px, 1vw, 14px); width: calc(100% - 2 * clamp(8px, 1vw, 14px)); }
+  @keyframes alterna { 0%, 35% { opacity: 0; } 45%, 85% { opacity: 1; } 95%, 100% { opacity: 0; } }
+
+  /* ---------- 6 · simulador */
+  .simulador { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(24px, 4.5vw, 80px); align-items: center; }
+  .giros { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(18px, 3vh, 30px); }
+  .giros button, .boton { font: 600 clamp(14px, 1.1vw, 17px)/1 var(--texto); border: 2px solid rgba(255, 253, 248, .3); background: none; color: inherit; padding: 12px 18px; border-radius: 999px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+  .giros button:hover { border-color: var(--hueso); }
+  .giros button[aria-pressed='true'] { background: var(--hueso); color: var(--tinta); border-color: var(--hueso); }
+  .acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(18px, 3vh, 30px); }
+  .boton.principal { background: var(--tomate); border-color: var(--tomate); color: var(--hueso); font-size: clamp(16px, 1.3vw, 20px); padding: 16px 26px; box-shadow: 0 6px 0 #b23516; }
+  .boton.principal:active { transform: translateY(4px); box-shadow: 0 2px 0 #b23516; }
+  .boton:focus-visible, .giros button:focus-visible { outline: 3px solid var(--mantequilla); outline-offset: 3px; }
+
+  .tarjeta { --t-fondo: linear-gradient(155deg, #4a2c1a, #1d110a); --t-texto: #fff1df; --t-borde: rgba(242, 184, 75, .55); --t-sello: linear-gradient(145deg, #f4c25a, #d38e22); --t-sello-txt: #2a1b13; --t-especial: #c4552f; --t-vacio: rgba(255, 241, 223, .45);
+    position: relative; border-radius: clamp(18px, 2vw, 28px); padding: clamp(18px, 2.2vw, 32px); background: var(--t-fondo); color: var(--t-texto); box-shadow: 0 0 0 1.5px var(--t-borde) inset, 0 40px 70px -30px rgba(0, 0, 0, .7); transition: background .4s; }
+  .tarjeta[data-giro='barberia'] { --t-fondo: radial-gradient(120% 90% at 100% 0%, #2f3744 0%, transparent 55%), linear-gradient(155deg, #1c2129, #0b0d11); --t-texto: #f4efe6; --t-borde: rgba(201, 164, 92, .55); --t-sello: linear-gradient(145deg, #e2c27d, #a9853c); --t-sello-txt: #14181f; --t-especial: #b8322a; --t-vacio: rgba(244, 239, 230, .4); }
+  .tarjeta[data-giro='unas'] { --t-fondo: radial-gradient(120% 90% at 100% 0%, #f7d3e2 0%, transparent 55%), linear-gradient(155deg, #c9a5e6, #8a5bb8); --t-texto: #fff; --t-borde: rgba(255, 255, 255, .6); --t-sello: linear-gradient(145deg, #fff, #f6dbe7); --t-sello-txt: #8a5bb8; --t-especial: #e0699a; --t-vacio: rgba(255, 255, 255, .7); }
+  .tarjeta[data-giro='heladeria'] { --t-fondo: radial-gradient(120% 90% at 100% 0%, #c9f3ff 0%, transparent 55%), linear-gradient(155deg, #4cc3d4, #1a8796); --t-texto: #fff; --t-borde: rgba(255, 255, 255, .6); --t-sello: linear-gradient(145deg, #ffb3c9, #ff7fa3); --t-sello-txt: #fff; --t-especial: #f2b84b; --t-vacio: rgba(255, 255, 255, .7); }
+  .tarjeta header { display: flex; align-items: center; gap: 14px; }
+  .tarjeta header img { width: clamp(44px, 4vw, 62px); height: auto; border-radius: 50%; }
+  .tarjeta .nombre { font: italic 700 clamp(22px, 2.3vw, 36px)/1 Georgia, 'Times New Roman', serif; }
+  .tarjeta .lema { font-size: clamp(11px, .9vw, 14px); letter-spacing: .14em; text-transform: uppercase; opacity: .8; margin-top: 4px; }
+  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(8px, 1vw, 16px); margin: clamp(18px, 2.4vw, 30px) 0; }
+  .sellos i { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--t-vacio); display: grid; place-items: center; font: 700 clamp(12px, 1vw, 15px) var(--texto); font-style: normal; color: var(--t-vacio); position: relative; }
+  .sellos i.especial { border: none; background: var(--t-especial); color: #fff; font-size: clamp(10px, .8vw, 12px); letter-spacing: .04em; }
+  .sellos i.lleno { border: none; background: var(--t-sello); color: var(--t-sello-txt); box-shadow: 0 6px 12px -4px rgba(0, 0, 0, .45), inset 0 -3px 0 rgba(0, 0, 0, .12); }
+  .sellos i.lleno svg { width: 52%; height: 52%; }
+  .sellos i.nuevo { animation: estampa .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+  @keyframes estampa { from { transform: scale(1.9) rotate(-35deg); opacity: 0; } }
+  .tarjeta footer { display: flex; justify-content: space-between; gap: 10px; font-size: clamp(11px, .9vw, 14px); border-top: 1px solid var(--t-vacio); padding-top: 12px; opacity: .9; }
+  .aviso { min-height: 2.6em; margin-top: 18px; font: 700 clamp(17px, 1.5vw, 23px)/1.25 var(--display); color: var(--mantequilla); }
+  .aviso.salta { animation: salta .5s cubic-bezier(.2, 1.6, .4, 1); }
+  @keyframes salta { from { transform: scale(.8); opacity: 0; } }
+  .confeti { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .confeti span { position: absolute; left: 50%; top: 40%; width: 10px; height: 14px; border-radius: 2px; animation: vuela 1.2s cubic-bezier(.1, .7, .3, 1) forwards; }
+  @keyframes vuela { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+
+  /* ---------- 7 · giros */
+  .giros-rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 2vw, 30px); margin-top: clamp(20px, 4vh, 44px); }
+  .giro-tarj { display: grid; gap: 12px; }
+  .giro-tarj img { border-radius: 16px; box-shadow: 0 24px 40px -20px rgba(23, 19, 43, .55); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+  .giro-tarj:hover img { transform: translateY(-8px) rotate(-2deg); }
+  .giro-tarj b { font: 800 clamp(18px, 1.6vw, 26px)/1.1 var(--display); }
+  .giro-tarj span { font-size: clamp(13px, 1vw, 16px); opacity: .75; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(22px, 4vh, 40px); align-items: center; }
+  .chips em { font-style: normal; font-weight: 700; margin-right: 4px; }
+  .chips span { border: 2px solid var(--tinta); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: clamp(13px, 1vw, 16px); }
+
+  /* ---------- 8 · tu marca */
+  .marca { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 90px); align-items: center; }
+  .ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.6vw, 22px); margin-top: clamp(20px, 3.5vh, 36px); }
+  .ajuste { background: var(--hueso); border: 2px solid var(--tinta); border-radius: 18px; padding: clamp(14px, 1.6vw, 22px); box-shadow: 6px 6px 0 var(--tinta); }
+  .ajuste h3 { font-size: clamp(17px, 1.4vw, 22px); margin-bottom: 6px; }
+  .ajuste p { font-size: clamp(14px, 1.05vw, 16px); }
+  .pila { position: relative; aspect-ratio: 4 / 3.4; }
+  .pila .cel { position: absolute; width: 38%; }
+  .pila .cel:nth-child(1) { left: 0; top: 10%; transform: rotate(-8deg); }
+  .pila .cel:nth-child(2) { left: 31%; top: 0; z-index: 2; }
+  .pila .cel:nth-child(3) { left: 62%; top: 10%; transform: rotate(8deg); }
+
+  /* ---------- 9 · ventajas */
+  .ventajas { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.8vw, 26px); margin-top: clamp(22px, 4vh, 44px); }
+  .ventaja { background: var(--tinta); color: var(--hueso); border-radius: 24px; padding: clamp(18px, 2vw, 30px); display: grid; gap: 8px; align-content: start; }
+  .ventaja .grande { font: 800 clamp(34px, 3.6vw, 60px)/.9 var(--display); letter-spacing: -.04em; color: var(--mantequilla); }
+  .ventaja p { font-size: clamp(14px, 1.1vw, 17px); opacity: .85; }
+  .ventaja.pronto { background: none; color: var(--tinta); border: 2px dashed var(--tinta); }
+  .ventaja.pronto .grande { color: var(--tinta); }
+
+  /* ---------- 10 · cierre */
+  .cierre { display: grid; grid-template-columns: 1.2fr .8fr; gap: clamp(28px, 5vw, 90px); align-items: center; }
+  .contacto { display: grid; gap: 12px; margin-top: clamp(22px, 4vh, 40px); }
+  .contacto a, .contacto div { display: flex; align-items: center; gap: 14px; text-decoration: none; font-size: clamp(16px, 1.35vw, 21px); }
+  .contacto b { font: 800 clamp(22px, 2vw, 32px)/1.1 var(--display); }
+  .contacto a:hover span:last-child { text-decoration: underline; }
+  .contacto .ico { width: 40px; height: 40px; border-radius: 50%; background: var(--mantequilla); color: var(--tinta); display: grid; place-items: center; flex: none; }
+  .contacto .ico svg { width: 20px; height: 20px; }
+  .qr-caja { background: var(--hueso); color: var(--tinta); border-radius: 28px; padding: clamp(18px, 2vw, 30px); text-align: center; transform: rotate(3deg); box-shadow: 14px 14px 0 var(--tomate); max-width: 380px; justify-self: center; width: 100%; }
+  .qr-caja img { width: 100%; image-rendering: pixelated; }
+  .qr-caja b { display: block; font: 800 clamp(20px, 1.8vw, 28px)/1.1 var(--display); margin-top: 12px; }
+  .qr-caja a { font-size: clamp(13px, 1vw, 15px); word-break: break-all; }
+
+  /* ---------- barra inferior: la tarjeta de sellos es el avance */
+  .barra { position: fixed; left: var(--margen); right: var(--margen); bottom: clamp(16px, 3vh, 30px); z-index: 10; display: flex; align-items: center; gap: 18px; pointer-events: none; mix-blend-mode: normal; }
+  .avance { display: flex; gap: 6px; pointer-events: auto; }
+  .avance button { width: clamp(16px, 1.4vw, 22px); aspect-ratio: 1; border-radius: 50%; border: 2px solid currentColor; background: none; padding: 0; cursor: pointer; color: inherit; opacity: .55; transition: background .3s, opacity .3s, transform .3s; }
+  .avance button.hecho { background: currentColor; opacity: .9; }
+  .avance button.actual { opacity: 1; transform: scale(1.25); background: var(--tomate); border-color: var(--tomate); }
+  .contador { font: 700 14px/1 var(--texto); letter-spacing: .1em; white-space: nowrap; }
+  .flechas { margin-left: auto; display: flex; gap: 8px; pointer-events: auto; }
+  .flechas button { width: 46px; height: 46px; border-radius: 50%; border: 2px solid currentColor; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; transition: background .2s, color .2s; }
+  .flechas button:hover { background: currentColor; }
+  .flechas button:hover svg { color: var(--fondo-actual, #fff); }
+  .flechas svg { width: 20px; height: 20px; }
+  .barra.clara { color: var(--hueso); }
+  .barra.oscura { color: var(--tinta); }
+  .ayuda { font-size: 13px; opacity: .6; }
+
+  /* ---------- celular y tablet en vertical: se apila y se desplaza */
+  @media (max-width: 900px), (max-aspect-ratio: 1/1) {
+    .slide { justify-content: flex-start; }
+    .portada, .dos-col, .negocio, .simulador, .marca, .cierre { grid-template-columns: minmax(0, 1fr); }
+    .portada > *, .dos-col > *, .negocio > *, .simulador > *, .marca > *, .cierre > * { min-width: 0; }
+    .contacto a, .contacto div { overflow-wrap: anywhere; }
+    .qr-caja { max-width: 280px; }
+    .barra { left: 0; right: 0; bottom: 0; padding: 10px var(--margen) calc(10px + env(safe-area-inset-bottom)); background: var(--fondo-actual, var(--tinta)); box-shadow: 0 -12px 20px -12px rgba(0, 0, 0, .25); }
+    .abanico { max-width: 420px; width: 100%; margin: 0 auto; }
+    .pasos { grid-template-columns: 1fr 1fr; }
+    .pasos .paso:last-child { grid-column: 1 / -1; }
+    .fila-cels { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .fila-cels figure:nth-child(2) { transform: none; }
+    .giros-rejilla { grid-template-columns: 1fr 1fr; }
+    .ventajas { grid-template-columns: 1fr 1fr; }
+    .ajustes { grid-template-columns: 1fr; }
+    .pila { max-width: 460px; width: 100%; margin: 10px auto 0; }
+    .papel { max-width: 360px; }
+    .ayuda { display: none; }
+    .negocio .lap { order: 2; }
+  }
+  @media (max-width: 520px) {
+    .ventajas { grid-template-columns: 1fr; }
+    .flechas button { width: 40px; height: 40px; }
+    .avance { display: none; }
+    figcaption b { font-size: 16px; }
+    figcaption { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 · portada -->
+<section class="slide tinta" data-barra="clara" aria-label="Portada">
+  <div class="portada">
+    <div>
+      <div class="etiqueta anima">Tarjeta de lealtad digital</div>
+      <h1 class="anima" style="--d:1">Que tus clientes <em>regresen.</em></h1>
+      <p class="entrada anima" style="--d:2">Sellos en el celular de tus clientes, sin descargar ninguna app y sin tarjetas de papel. Para cualquier negocio.</p>
+    </div>
+    <div class="abanico anima" style="--d:3">
+      <img src="img/barberia-tarjeta-4-sola.webp" alt="Tarjeta de una barbería" />
+      <img src="img/heladeria-tarjeta-4-sola.webp" alt="Tarjeta de una heladería" />
+      <img src="img/unas-tarjeta-4-sola.webp" alt="Tarjeta de un estudio de uñas" />
+      <img src="img/cafeteria-tarjeta-4-sola.webp" alt="Tarjeta de una cafetería" />
+      <div class="sello-redondo">Sin app<span>sin papel</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · problema -->
+<section class="slide tomate" data-barra="oscura" aria-label="El problema">
+  <div class="dos-col">
+    <div>
+      <div class="etiqueta anima">El problema</div>
+      <h2 class="anima" style="--d:1">La tarjeta de papel no te está ayudando.</h2>
+      <ul class="lista-x">
+        <li class="anima" style="--d:2">Se pierde en la cartera, se moja o se queda en casa justo el día que vienen.</li>
+        <li class="anima" style="--d:3">Cualquiera puede copiar un sello con una pluma.</li>
+        <li class="anima" style="--d:4">No sabes quién regresa, cada cuánto, ni cuántos premios das.</li>
+      </ul>
+    </div>
+    <div class="papel anima" style="--d:3">
+      <h3>Tarjeta de cliente frecuente</h3>
+      <div class="rejilla"><i class="p"></i><i class="p"></i><i class="borroso"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="roto"></div>
+      <div class="tache"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · cómo funciona -->
+<section class="slide mantequilla" data-barra="oscura" aria-label="Cómo funciona">
+  <div class="etiqueta anima">Cómo funciona</div>
+  <h2 class="anima" style="--d:1">Tres pasos. <span class="subraya" style="background:none;text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.12em">Cero</span> enredos.</h2>
+  <div class="pasos">
+    <div class="paso anima" style="--d:2">
+      <span class="num">1</span>
+      <div class="cel"><img src="img/cafeteria-registro.webp" alt="Pantalla de registro" /></div>
+      <p><b>Escanea el cartel del mostrador</b> y se registra con su nombre en segundos.</p>
+    </div>
+    <div class="paso anima" style="--d:3">
+      <span class="num">2</span>
+      <div class="cel"><img src="img/cafeteria-tarjeta-4.webp" alt="La tarjeta en el celular" /></div>
+      <p><b>Su tarjeta vive en su celular</b>, con su propio código QR.</p>
+    </div>
+    <div class="paso anima" style="--d:4">
+      <span class="num">3</span>
+      <div class="lap"><div class="pantalla"><img src="img/cafeteria-admin-sellado.webp" alt="Panel del negocio sumando un sello" /></div><div class="base"></div></div>
+      <p><b>En cada compra escaneas su código</b> y le sumas el sello. Listo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · lo que ve el cliente -->
+<section class="slide lila" data-barra="oscura" aria-label="Lo que ve tu cliente">
+  <div class="etiqueta anima">Lo que ve tu cliente</div>
+  <h2 class="anima" style="--d:1">Cada visita se siente como un premio.</h2>
+  <div class="fila-cels">
+    <figure class="anima" style="--d:2"><div class="cel"><img src="img/unas-tarjeta-4.webp" alt="Tarjeta con 4 sellos" /></div><figcaption><b>Sus sellos</b>al momento, en su celular</figcaption></figure>
+    <figure class="anima" style="--d:3"><div class="cel"><img src="img/unas-festejo-descuento.webp" alt="Aviso de descuento al quinto sello" /></div><figcaption><b>Al 5.º sello</b>50 % de descuento</figcaption></figure>
+    <figure class="anima" style="--d:4"><div class="cel"><img src="img/unas-festejo-premio.webp" alt="Aviso de premio al llenar la tarjeta" /></div><figcaption><b>Al llenarla</b>su premio gratis</figcaption></figure>
+  </div>
+</section>
+
+<!-- 5 · lo que ves tú -->
+<section class="slide hueso" data-barra="oscura" aria-label="Lo que ves tú">
+  <div class="negocio">
+    <div class="lap cambia anima" style="--d:2">
+      <div class="pantalla"><img src="img/heladeria-admin-inicio.webp" alt="Panel del negocio" /><img src="img/heladeria-admin-cliente.webp" alt="" aria-hidden="true" /></div>
+      <div class="base"></div>
+    </div>
+    <div>
+      <div class="etiqueta anima">Lo que ves tú</div>
+      <h2 class="anima" style="--d:1">Tu negocio, en números.</h2>
+      <ul class="lista-ok">
+        <li class="anima" style="--d:2">Clientes con tarjeta, sellos del día, descuentos y premios entregados.</li>
+        <li class="anima" style="--d:3">Escaneas con la cámara de la computadora o del celular. O buscas al cliente por su nombre.</li>
+        <li class="anima" style="--d:4">Lista de clientes e historial de cada movimiento.</li>
+        <li class="anima" style="--d:5">Imprime el cartel con QR para tu mostrador desde el mismo panel.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · simulador -->
+<section class="slide tinta" data-barra="clara" aria-label="Pruébalo aquí">
+  <div class="simulador">
+    <div>
+      <div class="etiqueta anima">Pruébalo aquí</div>
+      <h2 class="anima" style="--d:1">Súmale sellos tú mismo.</h2>
+      <p class="entrada anima" style="--d:2; color:rgba(255,253,248,.78)">Elige un negocio y toca el botón como si fueras el cajero.</p>
+      <div class="giros anima" style="--d:3" role="group" aria-label="Elige un negocio">
+        <button type="button" data-giro="cafeteria" aria-pressed="true">Cafetería</button>
+        <button type="button" data-giro="barberia" aria-pressed="false">Barbería</button>
+        <button type="button" data-giro="unas" aria-pressed="false">Uñas y belleza</button>
+        <button type="button" data-giro="heladeria" aria-pressed="false">Heladería</button>
+      </div>
+      <div class="acciones anima" style="--d:4">
+        <button type="button" class="boton principal" id="sumar">+1 sello</button>
+        <button type="button" class="boton" id="reiniciar">Empezar de nuevo</button>
+      </div>
+      <p class="aviso" id="aviso" aria-live="polite"></p>
+    </div>
+    <div class="anima" style="--d:3; position:relative">
+      <div class="tarjeta" id="tarjeta" data-giro="cafeteria">
+        <header><img id="t-logo" src="img/logo-cafeteria.svg" alt="" /><div><div class="nombre" id="t-nombre">Café Aurora</div><div class="lema" id="t-lema">Cada café cuenta</div></div></header>
+        <div class="sellos" id="sellos"></div>
+        <footer><span id="t-regla">50 % en tu 5.º café · Gratis al llenarla</span><b>Sofía Ramírez</b></footer>
+      </div>
+      <div class="confeti" id="confeti"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · cualquier negocio -->
+<section class="slide menta" data-barra="oscura" aria-label="Para cualquier negocio">
+  <div class="etiqueta anima">Ejemplos</div>
+  <h2 class="anima" style="--d:1">Sirve para cualquier negocio que quiera verte volver.</h2>
+  <div class="giros-rejilla">
+    <div class="giro-tarj anima" style="--d:2"><img src="img/cafeteria-tarjeta-4-sola.webp" alt="Tarjeta de Café Aurora" /><b>Cafetería</b><span>Un sello por café · el 10.º, gratis</span></div>
+    <div class="giro-tarj anima" style="--d:3"><img src="img/barberia-tarjeta-4-sola.webp" alt="Tarjeta de Barbería Navaja" /><b>Barbería</b><span>Un sello por corte · el 10.º, gratis</span></div>
+    <div class="giro-tarj anima" style="--d:4"><img src="img/unas-tarjeta-4-sola.webp" alt="Tarjeta de Estudio Lila" /><b>Uñas y belleza</b><span>Un sello por visita · el 10.º, gratis</span></div>
+    <div class="giro-tarj anima" style="--d:5"><img src="img/heladeria-tarjeta-4-sola.webp" alt="Tarjeta de Heladería Polar" /><b>Heladería</b><span>Un sello por helado · el 10.º, gratis</span></div>
+  </div>
+  <div class="chips anima" style="--d:6"><em>Y también:</em><span>Panadería</span><span>Lavado de autos</span><span>Gimnasio</span><span>Veterinaria</span><span>Taquería</span><span>Tintorería</span><span>Florería</span><span>Papelería</span></div>
+</section>
+
+<!-- 8 · tu marca -->
+<section class="slide mantequilla" data-barra="oscura" aria-label="Con tu marca">
+  <div class="marca">
+    <div>
+      <div class="etiqueta anima">Con tu marca</div>
+      <h2 class="anima" style="--d:1">Se ve como tu negocio, no como una app más.</h2>
+      <div class="ajustes">
+        <div class="ajuste anima" style="--d:2"><h3>Tu logo y tus colores</h3><p>En la tarjeta, en el registro y en el panel.</p></div>
+        <div class="ajuste anima" style="--d:3"><h3>Tus reglas</h3><p>Cuántos sellos, cuándo hay descuento y cuál es el premio.</p></div>
+        <div class="ajuste anima" style="--d:4"><h3>Tus palabras</h3><p>Café, corte, visita, lavado… cada sello se llama como tú vendes.</p></div>
+        <div class="ajuste anima" style="--d:5"><h3>Tu dirección web</h3><p>Tus clientes entran con tu nombre, no con el de otro.</p></div>
+      </div>
+    </div>
+    <div class="pila anima" style="--d:3">
+      <div class="cel"><img src="img/barberia-tarjeta-4.webp" alt="Tarjeta de barbería en el celular" /></div>
+      <div class="cel"><img src="img/cafeteria-tarjeta-4.webp" alt="Tarjeta de cafetería en el celular" /></div>
+      <div class="cel"><img src="img/heladeria-tarjeta-4.webp" alt="Tarjeta de heladería en el celular" /></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · ventajas -->
+<section class="slide tomate" data-barra="oscura" aria-label="Ventajas">
+  <div class="etiqueta anima">Por qué funciona</div>
+  <h2 class="anima" style="--d:1">Fácil para ellos. Útil para ti.</h2>
+  <div class="ventajas">
+    <div class="ventaja anima" style="--d:2"><span class="grande">0 apps</span><p>Se abre en el navegador de cualquier celular, Android o iPhone.</p></div>
+    <div class="ventaja anima" style="--d:3"><span class="grande">0 papel</span><p>No se pierde, no se moja y no tienes que imprimir tarjetas.</p></div>
+    <div class="ventaja anima" style="--d:4"><span class="grande">Sin trampas</span><p>Cada sello lo pones tú desde tu panel. Nadie lo puede copiar.</p></div>
+    <div class="ventaja anima" style="--d:5"><span class="grande">Conoces</span><p>a tus clientes frecuentes: quién viene y cada cuánto.</p></div>
+    <div class="ventaja anima" style="--d:6"><span class="grande">En vivo</span><p>El cliente ve su sello en su celular en cuanto lo sumas.</p></div>
+    <div class="ventaja pronto anima" style="--d:7"><span class="grande">Pronto</span><p>Guardarla en Google Wallet, junto a sus otras tarjetas.</p></div>
+  </div>
+</section>
+
+<!-- 10 · cierre -->
+<section class="slide tinta" data-barra="clara" aria-label="Pide tu demo">
+  <div class="cierre">
+    <div>
+      <div class="etiqueta anima">Pide tu demo</div>
+      <h2 class="anima" style="--d:1">Llévala a tu negocio <span class="subraya">esta semana.</span></h2>
+      <div class="contacto">
+        <div class="anima" style="--d:2"><b>Luis Gabriel Manzano Guadarrama</b></div>
+        <a class="anima" style="--d:3" href="https://wa.me/525614349677" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><span>Tel. y WhatsApp 56 1434 9677</span></a>
+        <a class="anima" style="--d:4" href="https://instagram.com/gabo_lmg" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span>Instagram @gabo_lmg</span></a>
+        <a class="anima" style="--d:5" href="mailto:manzano.guadarrama.luisgabriel@gmail.com"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><span>manzano.guadarrama.luisgabriel@gmail.com</span></a>
+      </div>
+    </div>
+    <div class="qr-caja anima" style="--d:3">
+      <img src="img/qr-demo.svg" alt="Código QR de la demo" />
+      <b>Pruébala en tu celular</b>
+      <a href="https://tarjeta-lealtad.comandabit.workers.dev" target="_blank" rel="noopener">tarjeta-lealtad.comandabit.workers.dev</a>
+    </div>
+  </div>
+</section>
+
+<nav class="barra clara" id="barra" aria-label="Diapositivas">
+  <div class="avance" id="avance"></div>
+  <span class="contador" id="contador"></span>
+  <span class="ayuda">← → para avanzar · F pantalla completa</span>
+  <div class="flechas">
+    <button type="button" id="ant" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" id="sig" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+  </div>
+</nav>
+
+<script>
+  // ---------- navegación: flechas, espacio, clic, deslizar, #diapositiva-N, F
+  const slides = [...document.querySelectorAll('.slide')];
+  const barra = document.getElementById('barra'), avance = document.getElementById('avance'), contador = document.getElementById('contador');
+  let actual = -1;
+  slides.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Ir a la diapositiva ${i + 1}`); b.onclick = (e) => ir(i, e); avance.append(b); });
+
+  function ir(n, ev) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === actual) return;
+    const prev = slides[actual], s = slides[n];
+    let x = n > actual ? '100%' : '0%', y = '50%';
+    if (ev && ev.clientX !== undefined && ev.clientX !== 0) { x = ev.clientX + 'px'; y = ev.clientY + 'px'; }
+    s.style.setProperty('--x', x); s.style.setProperty('--y', y);
+    slides.forEach((o) => o.classList.remove('sale'));
+    if (prev) { prev.classList.remove('activa', 'entra'); prev.classList.add('sale'); }
+    s.classList.remove('activa'); void s.offsetWidth;
+    s.classList.add('entra', 'activa'); s.scrollTop = 0;
+    const listo = () => { if (prev && slides[actual] !== prev) prev.classList.remove('sale'); };
+    setTimeout(listo, 800);
+    actual = n;
+    barra.className = 'barra ' + (s.dataset.barra || 'oscura');
+    barra.style.setProperty('--fondo-actual', getComputedStyle(s).backgroundColor);
+    [...avance.children].forEach((b, i) => { b.classList.toggle('hecho', i < n); b.classList.toggle('actual', i === n); });
+    contador.textContent = `${String(n + 1).padStart(2, '0')} / ${slides.length}`;
+    history.replaceState(null, '', `#diapositiva-${n + 1}`);
+  }
+  document.getElementById('sig').onclick = (e) => ir(actual + 1, e);
+  document.getElementById('ant').onclick = (e) => ir(actual - 1, e);
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); ir(actual + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); ir(actual - 1); }
+    else if (e.key === 'Home') ir(0);
+    else if (e.key === 'End') ir(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+  });
+  let toque = null;
+  addEventListener('touchstart', (e) => { toque = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (!toque) return; const dx = e.changedTouches[0].clientX - toque[0], dy = e.changedTouches[0].clientY - toque[1]; toque = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) ir(actual + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  const desdeHash = () => { const m = location.hash.match(/diapositiva-(\d+)/); return m ? +m[1] - 1 : 0; };
+  addEventListener('hashchange', () => ir(desdeHash()));
+  ir(desdeHash());
+
+  // ---------- simulador de la tarjeta
+  const ICONOS = {
+    cafeteria: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+    barberia: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+    unas: '<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/>',
+    heladeria: '<path d="m7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11"/><path d="M17 7A5 5 0 0 0 7 7"/><path d="M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4"/>',
+  };
+  const GIROS = {
+    cafeteria: { nombre: 'Café Aurora', lema: 'Cada café cuenta', unidad: 'café', art: 'tu' },
+    barberia: { nombre: 'Barbería Navaja', lema: 'Tu estilo suma', unidad: 'corte', art: 'tu' },
+    unas: { nombre: 'Estudio Lila', lema: 'Consiéntete y gana', unidad: 'visita', art: 'tu' },
+    heladeria: { nombre: 'Heladería Polar', lema: 'Cada bola cuenta', unidad: 'helado', art: 'tu' },
+  };
+  const tarjeta = document.getElementById('tarjeta'), cajaSellos = document.getElementById('sellos'), aviso = document.getElementById('aviso');
+  let giro = 'cafeteria', sellos = 4;
+  function pintar(nuevo) {
+    cajaSellos.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const c = document.createElement('i');
+      if (i <= sellos) { c.className = 'lleno' + (i === nuevo ? ' nuevo' : ''); c.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONOS[giro]}</svg>`; }
+      else if (i === 5) { c.className = 'especial'; c.textContent = '50 %'; }
+      else if (i === 10) { c.className = 'especial'; c.textContent = 'GRATIS'; }
+      else c.textContent = i;
+      cajaSellos.append(c);
+    }
+  }
+  function decir(t) { aviso.textContent = t; aviso.classList.remove('salta'); void aviso.offsetWidth; aviso.classList.add('salta'); }
+  function confeti() {
+    const caja = document.getElementById('confeti'), colores = ['#ff5a36', '#ffd45c', '#b8f0d4', '#d9c8ff', '#fffdf8'];
+    for (let i = 0; i < 46; i++) { const s = document.createElement('span'); const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 220;
+      s.style.cssText = `background:${colores[i % 5]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 80}px;--r:${Math.random() * 720 - 360}deg`; caja.append(s); setTimeout(() => s.remove(), 1300); }
+  }
+  function elegir(id) {
+    giro = id; const g = GIROS[id];
+    tarjeta.dataset.giro = id;
+    document.getElementById('t-logo').src = `img/logo-${id}.svg`;
+    document.getElementById('t-nombre').textContent = g.nombre;
+    document.getElementById('t-lema').textContent = g.lema;
+    document.getElementById('t-regla').textContent = `50 % en tu 5.ª ${g.unidad === 'visita' ? 'visita' : g.unidad} · Gratis al llenarla`.replace('5.ª café', '5.º café').replace('5.ª corte', '5.º corte').replace('5.ª helado', '5.º helado');
+    document.querySelectorAll('.giros button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.giro === id)));
+    pintar(); aviso.textContent = '';
+  }
+  document.querySelectorAll('.giros button').forEach((b) => (b.onclick = () => elegir(b.dataset.giro)));
+  document.getElementById('sumar').onclick = () => {
+    const g = GIROS[giro];
+    if (sellos >= 10) { sellos = 0; pintar(); decir('Premio entregado. Tarjeta nueva, ¡a empezar otra vez!'); return; }
+    sellos++; pintar(sellos);
+    if (sellos === 5) decir(`¡Quinto sello! Este ${g.unidad === 'visita' ? 'servicio' : g.unidad} lleva 50 % de descuento.`);
+    else if (sellos === 10) { decir(`¡Tarjeta llena! Su ${g.unidad === 'visita' ? 'siguiente visita' : g.unidad} es gratis.`); confeti(); }
+    else decir(`+1 sello · ${sellos} de 10`);
+  };
+  document.getElementById('reiniciar').onclick = () => { sellos = 0; pintar(); aviso.textContent = ''; };
+  elegir('cafeteria');
+</script>
+</body>
+</html>
